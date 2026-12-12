@@ -1,0 +1,14 @@
+# Compilación de Maven
+target/
+
+# Configuración local de IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Credenciales de la base de datos (solo db.properties.example)
+src/main/resources/db.properties
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
