@@ -1,24 +1,33 @@
 package cl.duoc.depotcontrol.controller;
 
 import cl.duoc.depotcontrol.dao.PersistenciaException;
+import cl.duoc.depotcontrol.model.Cliente;
 import cl.duoc.depotcontrol.model.Contenedor;
 import cl.duoc.depotcontrol.model.ResumenDeposito;
 import cl.duoc.depotcontrol.repository.ContenedorRepository;
 import cl.duoc.depotcontrol.repository.PropietarioRepository;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -27,9 +36,11 @@ import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * Controlador de la ventana principal: tabla de contenedores y resumen.
+ * Controlador de la ventana principal: tabla de contenedores, filtro, resumen y
+ * botones del CRUD.
  * <p>
  * Para leer y guardar datos solo usa los Repository, no sabe cómo se guarda la
  * información en la base de datos.
@@ -37,8 +48,13 @@ import java.util.Map;
 public class MainController {
 
     private static final String VISTA_FORMULARIO = "/cl/duoc/depotcontrol/view/contenedor-form-view.fxml";
+    private static final String FILTRO_TODOS = "Todos";
     private static final NumberFormat FORMATO_NUMERO = NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-CL"));
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+
+    // --- Búsqueda ---
+    @FXML private TextField txtBuscar;
+    @FXML private ComboBox<String> cmbFiltroTipo;
 
     // --- Tabla ---
     @FXML private TableView<Contenedor> tablaContenedores;
@@ -54,11 +70,16 @@ public class MainController {
 
     // --- Botones, resumen y mensajes ---
     @FXML private Button btnNuevo;
+    @FXML private Button btnEditar;
+    @FXML private Button btnSalida;
+    @FXML private Label lblContador;
     @FXML private Label lblResumen;
     @FXML private Label lblMensaje;
 
     /** Colección observable: la tabla se actualiza sola cuando cambia. */
     private final ObservableList<Contenedor> contenedores = FXCollections.observableArrayList();
+    /** Vista filtrada de la colección, el filtro cambia mientras el usuario escribe. */
+    private final FilteredList<Contenedor> contenedoresFiltrados = new FilteredList<>(contenedores, contenedor -> true);
 
     private ContenedorRepository contenedorRepository;
     private PropietarioRepository propietarioRepository;
@@ -67,10 +88,31 @@ public class MainController {
     @FXML
     private void initialize() {
         configurarColumnas();
-        tablaContenedores.setItems(contenedores);
 
+        SortedList<Contenedor> contenedoresOrdenados = new SortedList<>(contenedoresFiltrados);
+        contenedoresOrdenados.comparatorProperty().bind(tablaContenedores.comparatorProperty());
+        tablaContenedores.setItems(contenedoresOrdenados);
+
+        cmbFiltroTipo.setItems(FXCollections.observableArrayList(FILTRO_TODOS, "Dry", "Reefer"));
+        cmbFiltroTipo.setValue(FILTRO_TODOS);
+        txtBuscar.textProperty().addListener((observable, anterior, actual) -> aplicarFiltro());
+        cmbFiltroTipo.valueProperty().addListener((observable, anterior, actual) -> aplicarFiltro());
+        contenedoresFiltrados.addListener((ListChangeListener<Contenedor>) cambio -> actualizarContador());
+
+        // Editar y Registrar salida solo se habilitan cuando hay una fila seleccionada
+        BooleanBinding sinSeleccion = tablaContenedores.getSelectionModel().selectedItemProperty().isNull();
+        btnEditar.disableProperty().bind(sinSeleccion);
+        btnSalida.disableProperty().bind(sinSeleccion);
         btnNuevo.setDisable(true);
 
+        // Doble clic sobre una fila: abre el formulario de edición
+        tablaContenedores.setOnMouseClicked(evento -> {
+            if (evento.getClickCount() == 2 && !sinSeleccion.get()) {
+                onEditar();
+            }
+        });
+
+        actualizarContador();
         actualizarResumen();
     }
 
@@ -91,6 +133,37 @@ public class MainController {
     @FXML
     private void onNuevo() {
         abrirFormulario(null);
+    }
+
+    @FXML
+    private void onEditar() {
+        Contenedor seleccionado = tablaContenedores.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarError("Selecciona un contenedor de la tabla para editarlo.");
+            return;
+        }
+        abrirFormulario(seleccionado);
+    }
+
+    /** Registrar la salida = eliminar el contenedor del depósito (DELETE). */
+    @FXML
+    private void onSalida() {
+        Contenedor seleccionado = tablaContenedores.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarError("Selecciona un contenedor de la tabla para registrar su salida.");
+            return;
+        }
+        if (!confirmarSalida(seleccionado)) {
+            mostrarExito("Salida cancelada.");
+            return;
+        }
+        try {
+            contenedorRepository.eliminar(seleccionado);
+            refrescarTabla();
+            mostrarExito("Salida registrada: el contenedor " + seleccionado.getCodigo() + " ya no está en el depósito.");
+        } catch (PersistenciaException e) {
+            mostrarError("No se pudo registrar la salida: " + e.getMessage());
+        }
     }
 
     /** Vuelve a consultar la base de datos (sirve para comprobar que los datos persisten). */
@@ -133,6 +206,17 @@ public class MainController {
         } catch (IOException e) {
             mostrarError("No fue posible abrir el formulario: " + e.getMessage());
         }
+    }
+
+    private boolean confirmarSalida(Contenedor contenedor) {
+        Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacion.initOwner(tablaContenedores.getScene().getWindow());
+        confirmacion.setTitle("Registrar salida");
+        confirmacion.setHeaderText("¿Registrar la salida del contenedor " + contenedor.getCodigo() + "?");
+        confirmacion.setContentText(contenedor.getTipo() + " " + contenedor.getTamanoPies() + "' de "
+                + contenedor.getPropietario().getNombre() + ". Se eliminará del registro del depósito.");
+        Optional<ButtonType> respuesta = confirmacion.showAndWait();
+        return respuesta.isPresent() && respuesta.get() == ButtonType.OK;
     }
 
 
@@ -201,8 +285,43 @@ public class MainController {
     }
 
 
+    // Filtro en tiempo real
+
+
+    /** Se ejecuta con cada letra escrita o cada cambio del tipo, sin presionar ningún botón. */
+    private void aplicarFiltro() {
+        String texto = txtBuscar.getText() == null ? "" : txtBuscar.getText().trim().toLowerCase(Locale.ROOT);
+        String tipo = cmbFiltroTipo.getValue();
+        contenedoresFiltrados.setPredicate(contenedor -> coincideTipo(contenedor, tipo) && coincideTexto(contenedor, texto));
+    }
+
+    private boolean coincideTipo(Contenedor contenedor, String tipo) {
+        return tipo == null || FILTRO_TODOS.equals(tipo) || contenedor.getTipo().equals(tipo);
+    }
+
+    /** Busca el texto en el código, el propietario (nombre o RUT), el tipo y el tamaño. */
+    private boolean coincideTexto(Contenedor contenedor, String texto) {
+        if (texto.isEmpty()) {
+            return true;
+        }
+        if (contenedor.getCodigo().toLowerCase(Locale.ROOT).contains(texto)
+                || contenedor.getPropietario().getNombre().toLowerCase(Locale.ROOT).contains(texto)
+                || contenedor.getTipo().toLowerCase(Locale.ROOT).contains(texto)
+                || String.valueOf(contenedor.getTamanoPies()).equals(texto)) {
+            return true;
+        }
+        // Si el dueño es un cliente, también se busca por RUT (sin puntos)
+        return contenedor.getPropietario() instanceof Cliente cliente
+                && cliente.getRut().replace(".", "").contains(texto.replace(".", ""));
+    }
+
+
     // Resumen y mensajes
 
+
+    private void actualizarContador() {
+        lblContador.setText("Mostrando " + contenedoresFiltrados.size() + " de " + contenedores.size() + " contenedores");
+    }
 
     private void actualizarResumen() {
         ResumenDeposito resumen = new ResumenDeposito(contenedores);
