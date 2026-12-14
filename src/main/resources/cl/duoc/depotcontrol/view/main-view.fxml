@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="580.0" prefWidth="1100.0" stylesheets="@styles.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="cl.duoc.depotcontrol.controller.MainController">
+    <top>
+        <VBox spacing="2.0" BorderPane.alignment="CENTER_LEFT">
+            <children>
+                <Label styleClass="titulo" text="DepotControl" />
+                <Label styleClass="subtitulo" text="Depósito de contenedores · Tarifa diaria: 20 pies $5.000 · 40 pies $8.000 · Reefer + $12.000 diarios de energía" />
+            </children>
+            <BorderPane.margin>
+                <Insets bottom="8.0" left="16.0" right="16.0" top="12.0" />
+            </BorderPane.margin>
+        </VBox>
+    </top>
+    <center>
+        <VBox spacing="8.0" BorderPane.alignment="CENTER">
+            <children>
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <children>
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnRecargar" mnemonicParsing="false" onAction="#onRecargar" text="Recargar" />
+                    </children>
+                </HBox>
+                <TableView fx:id="tablaContenedores" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colCodigo" prefWidth="115.0" text="Código" />
+                        <TableColumn fx:id="colTipo" prefWidth="65.0" text="Tipo" />
+                        <TableColumn fx:id="colTamano" prefWidth="70.0" text="Tamaño" />
+                        <TableColumn fx:id="colPropietario" prefWidth="235.0" text="Propietario" />
+                        <TableColumn fx:id="colIngreso" prefWidth="90.0" text="Ingreso" />
+                        <TableColumn fx:id="colDias" prefWidth="50.0" text="Días" />
+                        <TableColumn fx:id="colDetalle" prefWidth="160.0" text="Detalle" />
+                        <TableColumn fx:id="colTarifa" prefWidth="105.0" text="Tarifa diaria" />
+                        <TableColumn fx:id="colCosto" prefWidth="125.0" text="Costo total" />
+                    </columns>
+                    <placeholder>
+                        <Label text="No hay contenedores para mostrar." />
+                    </placeholder>
+                </TableView>
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <children>
+                        <Button fx:id="btnNuevo" mnemonicParsing="false" onAction="#onNuevo" text="Nuevo ingreso" />
+                    </children>
+                </HBox>
+                <Label fx:id="lblResumen" styleClass="resumen" text="Resumen" />
+            </children>
+            <BorderPane.margin>
+                <Insets left="16.0" right="16.0" />
+            </BorderPane.margin>
+        </VBox>
+    </center>
+    <bottom>
+        <Label fx:id="lblMensaje" maxWidth="1.7976931348623157E308" styleClass="barra-mensaje" text=" " BorderPane.alignment="CENTER_LEFT" />
+    </bottom>
+</BorderPane>
