@@ -1,0 +1,54 @@
+/* estilo de DepotControl, se aplican desde el atributo stylesheets de cada vista FXML */
+
+.titulo {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f3a5f;
+}
+
+.subtitulo {
+    -fx-text-fill: #5b6b7f;
+}
+
+.titulo-form {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f3a5f;
+}
+
+.titulo-panel {
+    -fx-font-weight: bold;
+}
+
+.panel {
+    -fx-padding: 10;
+    -fx-background-color: #f5f7fb;
+    -fx-background-radius: 4;
+    -fx-border-color: #d5dbe5;
+    -fx-border-radius: 4;
+}
+
+.resumen {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f3a5f;
+}
+
+.barra-mensaje {
+    -fx-padding: 6 16 10 16;
+}
+
+.mensaje-exito {
+    -fx-text-fill: #1e7b34;
+}
+
+.mensaje-error {
+    -fx-text-fill: #b3261e;
+    -fx-font-weight: bold;
+}
+
+.errores {
+    -fx-padding: 8;
+    -fx-text-fill: #b3261e;
+    -fx-background-color: #fdecea;
+    -fx-background-radius: 4;
+}

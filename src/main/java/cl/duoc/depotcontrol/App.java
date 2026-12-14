@@ -1,54 +1,48 @@
 package cl.duoc.depotcontrol;
 
+import cl.duoc.depotcontrol.controller.MainController;
 import cl.duoc.depotcontrol.dao.ContenedorBaseDatosDAO;
-import cl.duoc.depotcontrol.dao.PersistenciaException;
 import cl.duoc.depotcontrol.dao.PropietarioBaseDatosDAO;
-import cl.duoc.depotcontrol.model.Contenedor;
-import cl.duoc.depotcontrol.model.Propietario;
-import cl.duoc.depotcontrol.model.ResumenDeposito;
 import cl.duoc.depotcontrol.repository.ContenedorRepository;
 import cl.duoc.depotcontrol.repository.PropietarioRepository;
 import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
-import java.text.NumberFormat;
-import java.util.List;
-import java.util.Locale;
+import java.io.IOException;
+import java.net.URL;
 
 /**
- * inicio de Javafx. Mientras no existe la interfaz gráfica, sirve para
- * comprobar que la capa de datos funciona: carga los propietarios y los
- * contenedores desde MySQL y muestra un resumen en la ventana.
+ * Clase de inicio de Javafx: arma las piezas de la aplicación y muestra la ventana principal.
  */
 public class App extends Application {
 
+    private static final String VISTA_PRINCIPAL = "/cl/duoc/depotcontrol/view/main-view.fxml";
+
     @Override
-    public void start(Stage stage) {
+    public void start(Stage stage) throws IOException {
         // unico lugar donde se elige la implementación de los DAO: aquí, MySQL.
+        // El Repository y los controladores solo conocen las interfaces.
         ContenedorRepository contenedorRepository = new ContenedorRepository(new ContenedorBaseDatosDAO());
         PropietarioRepository propietarioRepository = new PropietarioRepository(new PropietarioBaseDatosDAO());
 
-        String texto;
-        try {
-            List<Propietario> propietarios = propietarioRepository.cargarTodos();
-            List<Contenedor> contenedores = contenedorRepository.cargarTodos();
-            ResumenDeposito resumen = new ResumenDeposito(contenedores);
-            NumberFormat formato = NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-CL"));
-            texto = "Conexión correcta con la base de datos\n\n"
-                    + propietarios.size() + " propietarios y " + contenedores.size() + " contenedores cargados\n"
-                    + "Por tipo: " + resumen.contarPorTipo() + "\n"
-                    + "Total almacenaje: $" + formato.format(Math.round(resumen.calcularTotalAlmacenaje()));
-        } catch (PersistenciaException e) {
-            texto = "Error: " + e.getMessage();
+        URL vista = App.class.getResource(VISTA_PRINCIPAL);
+        if (vista == null) {
+            throw new IllegalStateException("No se encontró la vista principal: " + VISTA_PRINCIPAL);
         }
+        FXMLLoader loader = new FXMLLoader(vista);
+        Parent raiz = loader.load();
 
-        Label mensaje = new Label(texto);
-        mensaje.setWrapText(true);
-        stage.setTitle("DepotControl · Prueba de la base de datos");
-        stage.setScene(new Scene(new StackPane(mensaje), 600, 300));
+        // Transferencia de datos hacia el controlador: le entregamos los repositorios
+        MainController controlador = loader.getController();
+        controlador.iniciar(contenedorRepository, propietarioRepository);
+
+        stage.setTitle("DepotControl · Depósito de contenedores");
+        stage.setScene(new Scene(raiz));
+        stage.setMinWidth(1040);
+        stage.setMinHeight(540);
         stage.show();
     }
 
