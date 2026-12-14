@@ -7,6 +7,9 @@
 module cl.duoc.depotcontrol {
     requires javafx.controls;
     requires javafx.fxml;
+    requires java.sql;
+    // Driver JDBC de MySQL: no trae descriptor propio, su nombre sale del jar (mysql-connector-j)
+    requires mysql.connector.j;
 
     exports cl.duoc.depotcontrol;
 }

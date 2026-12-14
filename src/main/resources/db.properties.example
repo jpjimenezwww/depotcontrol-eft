@@ -1,0 +1,8 @@
+
+# OJO!! db.properties NO se sube a GitHub (está en .gitignore) porque tiene credenciales.
+# SIGUIENTE INFO CORRESPONDIENTE AL XAMPP NORMAL SIN CONFIGURACION**
+db.servidor=localhost
+db.puerto=3306
+db.nombre=depotcontrol
+db.usuario=root
+db.contrasena=
